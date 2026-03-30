@@ -8,8 +8,7 @@
  *  Follow the 15-213/18-213/15-513 style guide at
  *  http://www.cs.cmu.edu/~213/codeStyle.html.>
  *
- * @author Your Name <andrewid@andrew.cmu.edu>
- * TODO: Include your name and Andrew ID here.
+ * @author Allison Lao <alao2@andrew.cmu.edu>
  */
 
 #include "csapp.h"
@@ -180,6 +179,11 @@ void eval(const char *cmdline) {
         return;
     }
 
+    //quit
+    if (token.builtin == 9) exit(1);
+    
+
+
     // TODO: Implement commands here.
 }
 
@@ -198,8 +202,12 @@ void sigchld_handler(int sig) {}
  * @brief <What does sigint_handler do?>
  *
  * TODO: Delete this comment and replace it with your own.
+ * page 769 from CS APP
  */
-void sigint_handler(int sig) {}
+void sigint_handler(int sig) {
+    Sio_puts()
+    
+}
 
 /**
  * @brief <What does sigtstp_handler do?>
