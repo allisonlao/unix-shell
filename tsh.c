@@ -8,7 +8,7 @@
  *  Follow the 15-213/18-213/15-513 style guide at
  *  http://www.cs.cmu.edu/~213/codeStyle.html.>
  *
- * @author Allison Lao <alao2@andrew.cmu.edu>
+ * @author 
  */
 
 #include "csapp.h"
@@ -42,6 +42,9 @@
 #define dbg_assert(...)
 #define dbg_ensures(...)
 #endif
+
+//global: ennvironment array
+extern char **environ;
 
 /* Function prototypes */
 void eval(const char *cmdline);
@@ -171,6 +174,8 @@ int main(int argc, char **argv) {
 void eval(const char *cmdline) {
     parseline_return parse_result;
     struct cmdline_tokens token;
+    pid_t pid;
+    jid_t jid;
 
     // Parse command line
     parse_result = parseline(cmdline, &token);
@@ -180,8 +185,33 @@ void eval(const char *cmdline) {
     }
 
     //quit
-    if (token.builtin == 9) exit(1);
-    
+    if (token.builtin == BUILTIN_QUIT) exit(0);
+
+    if (token.builtin == BUILTIN_NONE) {
+        if ((pid = fork()) == 0){
+            setpgid(0,0);
+            if (execve(token.argv[0],token.argv, environ) < 0){
+                printf("command not found\n");
+                exit(0);
+            }
+        }
+        //in parent process
+        else {
+            //foreground
+            if (parse_result == PARSELINE_FG){
+                jid = add_job(pid, FG, cmdline);
+                int status;
+                waitpid(pid, &status, 0);
+            }
+            //background
+            else{
+                jid = add_job(pid, BG, cmdline);
+                printf("[%d] (%d) %s\n", jid, pid, cmdline);
+            }
+
+        }
+    }
+    return;
 
 
     // TODO: Implement commands here.
@@ -205,8 +235,6 @@ void sigchld_handler(int sig) {}
  * page 769 from CS APP
  */
 void sigint_handler(int sig) {
-    Sio_puts()
-    
 }
 
 /**
