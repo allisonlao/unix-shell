@@ -176,6 +176,7 @@ void eval(const char *cmdline) {
     struct cmdline_tokens token;
     pid_t pid;
     jid_t jid;
+    sigset_t mask, prev;
 
     // Parse command line
     parse_result = parseline(cmdline, &token);
@@ -188,7 +189,18 @@ void eval(const char *cmdline) {
     if (token.builtin == BUILTIN_QUIT) exit(0);
 
     if (token.builtin == BUILTIN_NONE) {
+        //race conditions, block signals before forking
+        sigemptyset(&mask);
+        sigaddset(&mask, SIGCHLD);
+        sigaddset(&mask, SIGINT);
+        sigaddset(&mask, SIGTSTP);
+        sigprocmask(SIG_BLOCK, &mask, &prev);
+
         if ((pid = fork()) == 0){
+            //unblock the signals
+            sigprocmask(SIG_UNBLOCK, &mask, NULL);
+
+
             setpgid(0,0);
             if (execve(token.argv[0],token.argv, environ) < 0){
                 printf("command not found\n");
