@@ -223,6 +223,42 @@ void eval(const char *cmdline) {
             return;
         }
 
+        if (token.argv[0][1] == '%'){
+            jid = token.argv[1][1];
+            pid = job_get_pid(jid);
+            
+            if (jid == 0) {
+                printf("(%d): No such process\n", pid);
+                sigprocmask(SIG_SETMASK, &prev, NULL);
+                return;
+            }
+            else if (!isdigit(pid) && !isdigit(jid)){
+                printf("%s: argument must be a PID or %%jobid\n", token.argv[0]);
+                sigprocmask(SIG_SETMASK, &prev, NULL);
+                return;
+            }
+            //resume process group
+            kill(-pid, SIGCONT);
+
+            if (token.builtin == BUILTIN_BG) {
+                //bg
+                job_set_state(jid, BG);
+                printf("[%d] (%d) %s\n", jid, pid, job_get_cmdline(jid));
+            } else {
+                //fg
+                job_set_state(jid, FG);
+                sigset_t temp_mask;
+                sigemptyset(&temp_mask);
+                while (fg_job() != 0) {
+                    sigsuspend(&temp_mask);
+                }
+            }
+
+            sigprocmask(SIG_SETMASK, &prev, NULL);
+            return;
+
+        }
+
 
 
 
