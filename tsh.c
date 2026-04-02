@@ -198,7 +198,7 @@ void eval(const char *cmdline) {
 
         if ((pid = fork()) == 0){
             //unblock the signals
-            sigprocmask(SIG_UNBLOCK, &mask, NULL);
+            sigprocmask(SIG_SETMASK, &prev, NULL);
 
 
             setpgid(0,0);
@@ -211,20 +211,29 @@ void eval(const char *cmdline) {
         else {
             //foreground
             if (parse_result == PARSELINE_FG){
+
+                sigset_t temp_mask;
+                sigemptyset(&temp_mask);
+
                 jid = add_job(pid, FG, cmdline);
-                int status;
-                waitpid(pid, &status, 0);
+
+                while (fg_job() != 0){
+                    sigsuspend(&temp_mask);
+                }
+
+                sigprocmask(SIG_SETMASK, &prev, NULL);
+
             }
             //background
             else{
                 jid = add_job(pid, BG, cmdline);
+                sigprocmask(SIG_SETMASK, &prev, NULL);
                 printf("[%d] (%d) %s\n", jid, pid, cmdline);
             }
 
         }
     }
     return;
-
 
     // TODO: Implement commands here.
 }
@@ -238,7 +247,46 @@ void eval(const char *cmdline) {
  *
  * TODO: Delete this comment and replace it with your own.
  */
-void sigchld_handler(int sig) {}
+void sigchld_handler(int sig) {
+    int savedErrno = errno;
+    sigset_t mask, prev;
+    jid_t jid;
+    sigemptyset(&mask);
+    sigaddset(&mask, SIGCHLD);
+    sigaddset(&mask, SIGINT);
+    sigaddset(&mask, SIGTSTP);
+    sigprocmask(SIG_BLOCK, &mask, &prev);
+
+    int status;
+    pid_t pid;
+
+    while ((pid = waitpid(-1, &status, WNOHANG | WUNTRACED)) > 0){
+        jid = job_from_pid(pid);
+        if (WIFEXITED(status)){
+            delete_job(jid);
+            //printf("child %d terminated normally with exit status=%d\n", pid, WIFEXITED(status));
+        }
+        else{
+            if (WIFSIGNALED(status)){
+                sio_printf("Job [%d] child (%d) terminated by signal %d\n", jid, pid, WTERMSIG(status));
+                delete_job(jid);
+            }
+
+            else if(WIFSTOPPED(status)){
+                sio_printf("Job [%d] child (%d) stopped by signal %d\n", jid, pid, WSTOPSIG(status));
+                job_set_state(jid, ST);
+
+            }
+            //printf("child %d terminated abnormally", pid);
+        }
+    }
+
+
+    
+
+    sigprocmask(SIG_SETMASK, &prev, NULL);
+    errno = savedErrno;
+}
 
 /**
  * @brief <What does sigint_handler do?>
@@ -247,6 +295,18 @@ void sigchld_handler(int sig) {}
  * page 769 from CS APP
  */
 void sigint_handler(int sig) {
+    int savedErrno = errno;
+    sigset_t mask, prev;
+    sigemptyset(&mask);
+    sigaddset(&mask, SIGCHLD);
+    sigaddset(&mask, SIGINT);
+    sigaddset(&mask, SIGTSTP);
+    sigprocmask(SIG_BLOCK, &mask, &prev);
+
+
+    
+    sigprocmask(SIG_SETMASK, &prev, NULL);
+    errno = savedErrno;
 }
 
 /**
@@ -254,7 +314,21 @@ void sigint_handler(int sig) {
  *
  * TODO: Delete this comment and replace it with your own.
  */
-void sigtstp_handler(int sig) {}
+void sigtstp_handler(int sig) {
+    int savedErrno = errno;
+    sigset_t mask, prev;
+    sigemptyset(&mask);
+    sigaddset(&mask, SIGCHLD);
+    sigaddset(&mask, SIGINT);
+    sigaddset(&mask, SIGTSTP);
+    sigprocmask(SIG_BLOCK, &mask, &prev);
+
+
+
+    sigprocmask(SIG_SETMASK, &prev, NULL);
+    errno = savedErrno;
+
+}
 
 /**
  * @brief Attempt to clean up global resources when the program exits.
