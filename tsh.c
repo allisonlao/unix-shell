@@ -268,21 +268,18 @@ void sigchld_handler(int sig) {
         }
         else{
             if (WIFSIGNALED(status)){
-                sio_printf("Job [%d] child (%d) terminated by signal %d\n", jid, pid, WTERMSIG(status));
+                sio_printf("Job [%d] (%d) terminated by signal %d\n", jid, pid, WTERMSIG(status));
                 delete_job(jid);
             }
 
             else if(WIFSTOPPED(status)){
-                sio_printf("Job [%d] child (%d) stopped by signal %d\n", jid, pid, WSTOPSIG(status));
+                sio_printf("Job [%d] (%d) stopped by signal %d\n", jid, pid, WSTOPSIG(status));
                 job_set_state(jid, ST);
 
             }
             //printf("child %d terminated abnormally", pid);
         }
     }
-
-
-    
 
     sigprocmask(SIG_SETMASK, &prev, NULL);
     errno = savedErrno;
