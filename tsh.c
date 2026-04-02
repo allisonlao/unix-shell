@@ -256,57 +256,60 @@ void eval(const char *cmdline) {
         sigaddset(&mask, SIGINT);
         sigaddset(&mask, SIGTSTP);
         sigprocmask(SIG_BLOCK, &mask, &prev);
+        sigset_t temp_mask;
 
-        //not enough args
-        if (token.argc < 2){
-            printf("%s command requires PID or %%jobid argument", token.argv[0]);
+
+         if (token.argc < 2) {
+            printf("%s command requires PID or %%jobid argument\n", token.argv[0]);
             sigprocmask(SIG_SETMASK, &prev, NULL);
             return;
         }
 
-        if (token.argv[1][0] == '%' && !job_exists(jid = atoi(token.argv[1][1])- '0')){
-            printf("%s: No such job\n", token.argv[1]);
-            sigprocmask(SIG_SETMASK, &prev, NULL);
-            return;
-        }
-
-        if (token.argv[1][0] == '%'){
-            jid = token.argv[1][1] - '0';
-            pid = job_get_pid(jid);
+        if (token.argv[1][0] == '%') {
             
+            jid = atoi(&token.argv[1][1]);
+            if (!job_exists(jid)) {
+                printf("%s: No such job\n", token.argv[1]);
+                sigprocmask(SIG_SETMASK, &prev, NULL);
+                return;
+            }
+            pid = job_get_pid(jid);
+        } 
+        
+        else if (isdigit(token.argv[1][0])) {
             if (jid == 0) {
                 printf("(%d): No such process\n", pid);
                 sigprocmask(SIG_SETMASK, &prev, NULL);
                 return;
             }
-            else if (!isdigit(pid) && !isdigit(jid)){
-                printf("%s: argument must be a PID or %%jobid\n", token.argv[0]);
-                sigprocmask(SIG_SETMASK, &prev, NULL);
-                return;
-            }
-            //resume process group
-            kill(-pid, SIGCONT);
+        } 
 
-            if (token.builtin == BUILTIN_BG) {
-                //bg
-                job_set_state(jid, BG);
-                printf("[%d] (%d) %s\n", jid, pid, job_get_cmdline(jid));
-            } else {
-                //fg
-                job_set_state(jid, FG);
-                sigset_t temp_mask;
-                sigemptyset(&temp_mask);
-                while (fg_job() != 0) {
-                    sigsuspend(&temp_mask);
-                }
-            }
-
+        else {
+            printf("%s: argument must be a PID or %%jobid\n", token.argv[0]);
             sigprocmask(SIG_SETMASK, &prev, NULL);
             return;
-
         }
 
+        //resume process
+        kill(-pid, SIGCONT);
+
+        if (token.builtin == BUILTIN_BG) {
+            //bg
+            job_set_state(jid, BG);
+            printf("[%d] (%d) %s\n", jid, pid, job_get_cmdline(jid));
+        } 
+        
+        else {
+            //fg
+            job_set_state(jid, FG);
+            sigemptyset(&temp_mask);
+
+            while (fg_job() != 0) sigsuspend(&temp_mask);
+        }
+
+        sigprocmask(SIG_SETMASK, &prev, NULL);
     }
+
     return;
 
     // TODO: Implement commands here.
