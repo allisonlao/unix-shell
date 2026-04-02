@@ -210,6 +210,22 @@ void eval(const char *cmdline) {
         sigaddset(&mask, SIGTSTP);
         sigprocmask(SIG_BLOCK, &mask, &prev);
 
+        //not enough args
+        if (token.argc < 2){
+            printf("%s command requires PID or %jobid argument", token.argv[0]);
+            sigprocmask(SIG_SETMASK, &prev, NULL);
+            return;
+        }
+
+        if (token.argv[0][1] == '%' && !job_exists(jid = token.argv[1][1])){
+            printf("%s: No such job\n", token.argv[1]);
+            sigprocmask(SIG_SETMASK, &prev, NULL);
+            return;
+        }
+
+
+
+
         if ((pid = fork()) == 0){
             //unblock the signals
             sigprocmask(SIG_SETMASK, &prev, NULL);
