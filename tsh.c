@@ -264,14 +264,14 @@ void eval(const char *cmdline) {
             return;
         }
 
-        if (token.argv[0][1] == '%' && !job_exists(jid = token.argv[1][1])){
+        if (token.argv[1][0] == '%' && !job_exists(jid = atoi(token.argv[1][1])- '0')){
             printf("%s: No such job\n", token.argv[1]);
             sigprocmask(SIG_SETMASK, &prev, NULL);
             return;
         }
 
-        if (token.argv[0][1] == '%'){
-            jid = token.argv[1][1];
+        if (token.argv[1][0] == '%'){
+            jid = token.argv[1][1] - '0';
             pid = job_get_pid(jid);
             
             if (jid == 0) {
