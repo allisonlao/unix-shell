@@ -187,7 +187,21 @@ void eval(const char *cmdline) {
 
     //quit
     if (token.builtin == BUILTIN_QUIT) exit(0);
+    if (token.builtin == BUILTIN_JOBS){
+        //race conditions, block signals before forking
+        sigemptyset(&mask);
+        sigaddset(&mask, SIGCHLD);
+        sigaddset(&mask, SIGINT);
+        sigaddset(&mask, SIGTSTP);
+        sigprocmask(SIG_BLOCK, &mask, &prev);
 
+
+        list_jobs(STDOUT_FILENO);
+
+
+        //unblock the signals
+        sigprocmask(SIG_SETMASK, &prev, NULL);
+    }
     if (token.builtin == BUILTIN_NONE) {
         //race conditions, block signals before forking
         sigemptyset(&mask);
