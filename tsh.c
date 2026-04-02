@@ -212,8 +212,31 @@ void eval(const char *cmdline) {
 
 
         if ((pid = fork()) == 0){
+            int fileDescriptor;
             //unblock the signals
             sigprocmask(SIG_SETMASK, &prev, NULL);
+
+            if (token.infile != NULL){
+                fileDescriptor = open(token.argv[1], O_RDONLY, 0);
+                if (fileDescriptor < 0 ){
+                    printf("File not found");
+                    sigprocmask(SIG_SETMASK, &prev, NULL);
+                    return;
+                }
+                dup2(fileDescriptor, STDIN_FILENO);
+                close(fileDescriptor);  
+            }
+            
+            else if (token.outfile != NULL){
+                fileDescriptor = open(token.argv[1], O_RDONLY, 0);
+                if (fileDescriptor < 0 ){
+                    printf("File not found");
+                    sigprocmask(SIG_SETMASK, &prev, NULL);
+                    return;
+                }
+                dup2(fileDescriptor, STDIN_FILENO);
+                close(fileDescriptor); 
+            }
 
 
             setpgid(0,0);
