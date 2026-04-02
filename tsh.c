@@ -266,7 +266,7 @@ void eval(const char *cmdline) {
         }
 
         if (token.argv[1][0] == '%') {
-            
+
             jid = atoi(&token.argv[1][1]);
             if (!job_exists(jid)) {
                 printf("%s: No such job\n", token.argv[1]);
@@ -277,6 +277,8 @@ void eval(const char *cmdline) {
         } 
         
         else if (isdigit(token.argv[1][0])) {
+            jid = atoi(&token.argv[1][1]);
+            pid = job_get_pid(jid);
             if (jid == 0) {
                 printf("(%d): No such process\n", pid);
                 sigprocmask(SIG_SETMASK, &prev, NULL);
