@@ -313,8 +313,13 @@ void sigint_handler(int sig) {
     sigaddset(&mask, SIGINT);
     sigaddset(&mask, SIGTSTP);
     sigprocmask(SIG_BLOCK, &mask, &prev);
+    jid_t jid;
 
 
+    if ((jid = fg_job()) != 0){
+        pid_t pid = job_get_pid(jid);
+        kill(-pid, SIGINT);
+    }
     
     sigprocmask(SIG_SETMASK, &prev, NULL);
     errno = savedErrno;
@@ -333,7 +338,13 @@ void sigtstp_handler(int sig) {
     sigaddset(&mask, SIGINT);
     sigaddset(&mask, SIGTSTP);
     sigprocmask(SIG_BLOCK, &mask, &prev);
+    jid_t jid;
 
+
+    if ((jid = fg_job()) != 0){
+        pid_t pid = job_get_pid(jid);
+        kill(-pid, SIGTSTP);
+    }
 
 
     sigprocmask(SIG_SETMASK, &prev, NULL);
