@@ -210,9 +210,56 @@ void eval(const char *cmdline) {
         sigaddset(&mask, SIGTSTP);
         sigprocmask(SIG_BLOCK, &mask, &prev);
 
+
+        if ((pid = fork()) == 0){
+            //unblock the signals
+            sigprocmask(SIG_SETMASK, &prev, NULL);
+
+
+            setpgid(0,0);
+            if (execve(token.argv[0],token.argv, environ) < 0){
+                printf("command not found\n");
+                exit(0);
+            }
+        }
+        //in parent process
+        else {
+            //foreground
+            if (parse_result == PARSELINE_FG){
+
+                sigset_t temp_mask;
+                sigemptyset(&temp_mask);
+
+                jid = add_job(pid, FG, cmdline);
+
+                while (fg_job() != 0){
+                    sigsuspend(&temp_mask);
+                }
+
+                sigprocmask(SIG_SETMASK, &prev, NULL);
+
+            }
+            //background
+            else{
+                jid = add_job(pid, BG, cmdline);
+                sigprocmask(SIG_SETMASK, &prev, NULL);
+                printf("[%d] (%d) %s\n", jid, pid, cmdline);
+            }
+
+        }
+    }
+
+    if (token.builtin == BUILTIN_BG || token.builtin == BUILTIN_FG){
+        //race conditions, block signals before forking
+        sigemptyset(&mask);
+        sigaddset(&mask, SIGCHLD);
+        sigaddset(&mask, SIGINT);
+        sigaddset(&mask, SIGTSTP);
+        sigprocmask(SIG_BLOCK, &mask, &prev);
+
         //not enough args
         if (token.argc < 2){
-            printf("%s command requires PID or %jobid argument", token.argv[0]);
+            printf("%s command requires PID or %%jobid argument", token.argv[0]);
             sigprocmask(SIG_SETMASK, &prev, NULL);
             return;
         }
@@ -259,45 +306,6 @@ void eval(const char *cmdline) {
 
         }
 
-
-
-
-        if ((pid = fork()) == 0){
-            //unblock the signals
-            sigprocmask(SIG_SETMASK, &prev, NULL);
-
-
-            setpgid(0,0);
-            if (execve(token.argv[0],token.argv, environ) < 0){
-                printf("command not found\n");
-                exit(0);
-            }
-        }
-        //in parent process
-        else {
-            //foreground
-            if (parse_result == PARSELINE_FG){
-
-                sigset_t temp_mask;
-                sigemptyset(&temp_mask);
-
-                jid = add_job(pid, FG, cmdline);
-
-                while (fg_job() != 0){
-                    sigsuspend(&temp_mask);
-                }
-
-                sigprocmask(SIG_SETMASK, &prev, NULL);
-
-            }
-            //background
-            else{
-                jid = add_job(pid, BG, cmdline);
-                sigprocmask(SIG_SETMASK, &prev, NULL);
-                printf("[%d] (%d) %s\n", jid, pid, cmdline);
-            }
-
-        }
     }
     return;
 
