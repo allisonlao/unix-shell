@@ -277,7 +277,7 @@ void eval(const char *cmdline) {
             pid = job_get_pid(jid);
         } 
         
-        else if (isdigit(token.argv[1])) {
+        else if (isdigit(token.argv[1][1])) {
             pid = atoi(token.argv[1]);
             jid = job_from_pid(pid);
             if (!job_exists(jid)) {
