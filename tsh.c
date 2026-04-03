@@ -175,108 +175,130 @@ void eval(const char *cmdline) {
     pid_t pid;
     jid_t jid;
     sigset_t mask, prev;
+
     // Parse command line
     parse_result = parseline(cmdline, &token);
+
     if (parse_result == PARSELINE_ERROR || parse_result == PARSELINE_EMPTY) {
         return;
     }
-    // quit
-    if (token.builtin == BUILTIN_QUIT)
-        exit(0);
-    if (token.builtin == BUILTIN_JOBS) {
-        // race conditions, block signals before forking
+
+    //quit
+    if (token.builtin == BUILTIN_QUIT) exit(0);
+
+    if (token.builtin == BUILTIN_JOBS){
+        //race conditions, block signals before forking
         sigemptyset(&mask);
         sigaddset(&mask, SIGCHLD);
         sigaddset(&mask, SIGINT);
         sigaddset(&mask, SIGTSTP);
         sigprocmask(SIG_BLOCK, &mask, &prev);
+
         int out = STDOUT_FILENO;
-        if (token.outfile != NULL) {
-            out = open(token.outfile, O_CREAT | O_TRUNC | O_WRONLY, DEF_MODE);
-            if (out < 0) {
-                perror(token.outfile);
+        if (token.outfile != NULL){
+            out = open(token.outfile , O_CREAT|O_TRUNC|O_WRONLY, DEF_MODE);
+            if (out < 0 ){
+                perror(token.outfile);  
                 sigprocmask(SIG_SETMASK, &prev, NULL);
                 return;
             }
         }
         list_jobs(out);
-        // unblock the signals
+
+        //unblock the signals
         sigprocmask(SIG_SETMASK, &prev, NULL);
     }
+
     if (token.builtin == BUILTIN_NONE) {
-        // race conditions, block signals before forking
+        //race conditions, block signals before forking
         sigemptyset(&mask);
         sigaddset(&mask, SIGCHLD);
         sigaddset(&mask, SIGINT);
         sigaddset(&mask, SIGTSTP);
         sigprocmask(SIG_BLOCK, &mask, &prev);
-        if ((pid = fork()) == 0) {
+
+
+        if ((pid = fork()) == 0){
             int fileDescriptor;
-            // unblock the signals
+            //unblock the signals
             sigprocmask(SIG_SETMASK, &prev, NULL);
-            if (token.infile != NULL) {
-                fileDescriptor = open(token.infile, O_RDONLY, DEF_MODE);
-                if (fileDescriptor < 0) {
-                    perror(token.infile);
+
+            if (token.infile != NULL){
+                fileDescriptor = open(token.infile , O_RDONLY, DEF_MODE);
+                if (fileDescriptor < 0 ){
+                    perror(token.infile);  
                     sigprocmask(SIG_SETMASK, &prev, NULL);
                     exit(1);
                 }
                 dup2(fileDescriptor, STDIN_FILENO);
-                close(fileDescriptor);
+                close(fileDescriptor);  
             }
-            if (token.outfile != NULL) {
-                fileDescriptor =
-                    open(token.outfile, O_CREAT | O_TRUNC | O_WRONLY, DEF_MODE);
-                if (fileDescriptor < 0) {
-                    perror(token.outfile);
+
+            if (token.outfile != NULL){
+                fileDescriptor = open(token.outfile , O_CREAT|O_TRUNC|O_WRONLY, DEF_MODE);
+                if (fileDescriptor < 0 ){
+                    perror(token.outfile);  
                     sigprocmask(SIG_SETMASK, &prev, NULL);
                     exit(1);
                 }
                 dup2(fileDescriptor, STDOUT_FILENO);
-                close(fileDescriptor);
+                close(fileDescriptor); 
             }
-            setpgid(0, 0);
-            if (execve(token.argv[0], token.argv, environ) < 0) {
+
+            setpgid(0,0);
+            sigprocmask(SIG_SETMASK, &prev, NULL);
+
+            if (execve(token.argv[0],token.argv, environ) < 0){
                 perror(token.argv[0]);
                 exit(1);
             }
         }
-        // in parent process
+        //in parent process
         else {
-            // foreground
-            if (parse_result == PARSELINE_FG) {
+            //foreground
+            if (parse_result == PARSELINE_FG){
+
                 sigset_t temp_mask;
                 sigemptyset(&temp_mask);
+
                 jid = add_job(pid, FG, cmdline);
-                while (fg_job() != 0) {
+
+                while (fg_job() != 0){
                     sigsuspend(&temp_mask);
                 }
+
                 sigprocmask(SIG_SETMASK, &prev, NULL);
+
             }
-            // background
-            else {
+            //background
+            else{
                 jid = add_job(pid, BG, cmdline);
                 sigprocmask(SIG_SETMASK, &prev, NULL);
                 printf("[%d] (%d) %s\n", jid, pid, cmdline);
             }
+
         }
     }
-    if (token.builtin == BUILTIN_BG || token.builtin == BUILTIN_FG) {
-        // race conditions, block signals before forking
+
+    if (token.builtin == BUILTIN_BG || token.builtin == BUILTIN_FG){
+        //race conditions, block signals before forking
         sigemptyset(&mask);
         sigaddset(&mask, SIGCHLD);
         sigaddset(&mask, SIGINT);
         sigaddset(&mask, SIGTSTP);
         sigprocmask(SIG_BLOCK, &mask, &prev);
         sigset_t temp_mask;
-        if (token.argc < 2) {
-            printf("%s command requires PID or %%jobid argument\n",
-                   token.argv[0]);
+
+
+         if (token.argc < 2) {
+            printf("%s command requires PID or %%jobid argument\n", token.argv[0]);
             sigprocmask(SIG_SETMASK, &prev, NULL);
             return;
         }
-        // input is a jid
+
+        //input is a jid
         if (token.argv[1][0] == '%') {
+
             jid = atoi(&token.argv[1][1]);
             if (!job_exists(jid)) {
                 printf("%s: No such job\n", token.argv[1]);
@@ -284,7 +306,8 @@ void eval(const char *cmdline) {
                 return;
             }
             pid = job_get_pid(jid);
-        }
+        } 
+        
         else if (isdigit(token.argv[1][0])) {
             pid = atoi(token.argv[1]);
             jid = job_from_pid(pid);
@@ -293,28 +316,34 @@ void eval(const char *cmdline) {
                 sigprocmask(SIG_SETMASK, &prev, NULL);
                 return;
             }
-        }
+        } 
+
         else {
             printf("%s: argument must be a PID or %%jobid\n", token.argv[0]);
             sigprocmask(SIG_SETMASK, &prev, NULL);
             return;
         }
-        // resume process
+
+        //resume process
         kill(-pid, SIGCONT);
+
         if (token.builtin == BUILTIN_BG) {
-            // bg
+            //bg
             job_set_state(jid, BG);
             printf("[%d] (%d) %s\n", jid, pid, job_get_cmdline(jid));
-        }
+        } 
+        
         else {
-            // fg
+            //fg
             job_set_state(jid, FG);
             sigemptyset(&temp_mask);
-            while (fg_job() != 0)
-                sigsuspend(&temp_mask);
+
+            while (fg_job() != 0) sigsuspend(&temp_mask);
         }
+
         sigprocmask(SIG_SETMASK, &prev, NULL);
     }
+
     return;
 }
 
