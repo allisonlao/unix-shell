@@ -197,11 +197,11 @@ void eval(const char *cmdline) {
 
         int out = STDOUT_FILENO;
         if (token.outfile != NULL){
-            int out = open(token.outfile , O_CREAT|O_TRUNC|O_WRONLY, DEF_MODE);
+            out = open(token.outfile , O_CREAT|O_TRUNC|O_WRONLY, DEF_MODE);
             if (out < 0 ){
                 perror(token.outfile);  
                 sigprocmask(SIG_SETMASK, &prev, NULL);
-                exit(1);
+                return;
             }
         }
         list_jobs(out);
@@ -249,7 +249,7 @@ void eval(const char *cmdline) {
 
             setpgid(0,0);
             if (execve(token.argv[0],token.argv, environ) < 0){
-                printf("command not found\n");
+                perror(token.argv[0]);
                 exit(1);
             }
         }
