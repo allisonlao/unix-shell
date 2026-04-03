@@ -195,8 +195,16 @@ void eval(const char *cmdline) {
         sigaddset(&mask, SIGTSTP);
         sigprocmask(SIG_BLOCK, &mask, &prev);
 
-
-        list_jobs(STDOUT_FILENO);
+        int out = STDOUT_FILENO;
+        if (token.outfile != NULL){
+            int out = open(token.outfile , O_CREAT|O_TRUNC|O_WRONLY, DEF_MODE);
+            if (out < 0 ){
+                perror(token.outfile);  
+                sigprocmask(SIG_SETMASK, &prev, NULL);
+                exit(1);
+            }
+        }
+        list_jobs(out);
 
 
         //unblock the signals
@@ -242,7 +250,7 @@ void eval(const char *cmdline) {
             setpgid(0,0);
             if (execve(token.argv[0],token.argv, environ) < 0){
                 printf("command not found\n");
-                exit(0);
+                exit(1);
             }
         }
         //in parent process
