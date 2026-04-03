@@ -2,12 +2,13 @@
  * @file tsh.c
  * @brief A tiny shell program with job control
  *
- * TODO: Delete this comment and replace it with your own.
- * <The line above is not a sufficient documentation.
- *  You will need to write your program documentation.
- *  Follow the 15-213/18-213/15-513 style guide at
- *  http://www.cs.cmu.edu/~213/codeStyle.html.>
- *
+ * This program implements a small Unix shell that parses, interprets,
+ * and executes the command line. It supports both foreground and
+ * background job execution, job control via signals (SIGCHLD, SIGINT, SIGTSTP), 
+ * I/O redirection, and built-in commands (quit, jobs, fg, bg). The shell also keeps
+ * a job list to track running and stopped processes. Additionally, it handles 
+ * the signals SIGCHLD, SIGINT, SIGTSTP appropriately.
+ * 
  * @author Allison Lao alao2@andrew.cmu.edu
  */
 
@@ -56,14 +57,10 @@ void sigquit_handler(int sig);
 void cleanup(void);
 
 /**
- * @brief <Write main's function header documentation. What does main do?>
- *
- * TODO: Delete this comment and replace it with your own.
- *
- * "Each function should be prefaced with a comment describing the purpose
- *  of the function (in a sentence or two), the function's arguments and
- *  return value, any error cases that are relevant to the caller,
- *  any pertinent side effects, and any assumptions that the function makes."
+ * @brief The main function for the shell--- it initializes the job list,
+ * installs signal handlers, and runs the read/eval loop which repeatedly
+ * prints a prompt, reads a command line, and evaluates it by calling eval.
+ * Accepts flags -h (help), -v (verbose), and -p (no prompt).
  */
 int main(int argc, char **argv) {
     int c;
@@ -163,13 +160,14 @@ int main(int argc, char **argv) {
 }
 
 /**
- * @brief <What does eval do?>
+ * @brief Evaluates a command line entered by the user.
+ * This function parses the command line and executes it, and it handles 
+ * the built-in commands quit, jobs, fg, bg, and also forks a child 
+ * process to execute external additional programs if inputted by the user.
+ * Supports foreground and background jobs, I/O redirection, and 
+ * uses signal blocking to avoid race conditions.
  *
- * TODO: Delete this comment and replace it with your own.
- *
- * NOTE: The shell is supposed to be a long-running process, so this function
- *       (and its helpers) should avoid exiting on error.  This is not to say
- *       they shouldn't detect and print (or otherwise handle) errors!
+ * @param cmdline The command line string to evaluate.
  */
 void eval(const char *cmdline) {
     parseline_return parse_result;
@@ -353,9 +351,15 @@ void eval(const char *cmdline) {
  *****************/
 
 /**
- * @brief <What does sigchld_handler do?>
+ * @brief Handler for SIGCHLD signals.
+ * This function reaps all the zombie children that are available 
+ * using waitpid with WNOHANG and WUNTRACED. The function also 
+ * Updates the job list accordingly, as it deletes jobs that have
+ * terminated normally or by signal, and marks jobs as stopped if they
+ * received the signal SIGTSTP. Then, it prints a message for jobs that have
+ * terminated or stopped by a signal.
  *
- * TODO: Delete this comment and replace it with your own.
+ * @param sig The signal number (unused).
  */
 void sigchld_handler(int sig) {
     int savedErrno = errno;
@@ -394,10 +398,12 @@ void sigchld_handler(int sig) {
 }
 
 /**
- * @brief <What does sigint_handler do?>
+ * @brief Handler for SIGINT signals (Ctrl-C).
+ * This function forwards SIGINT to the entire process group of the current 
+ * foreground job, if one exists. If there is no foreground job, then the signal has
+ * no effect.
  *
- * TODO: Delete this comment and replace it with your own.
- * page 769 from CS APP
+ * @param sig The signal number (unused).
  */
 void sigint_handler(int sig) {
     int savedErrno = errno;
@@ -420,9 +426,12 @@ void sigint_handler(int sig) {
 }
 
 /**
- * @brief <What does sigtstp_handler do?>
+ * @brief Handler for SIGTSTP signals (Ctrl-Z).
+ * This function forwards the signal SIGTSTP to the entire process group of the current 
+ * foreground job, if one exists. If there is no foreground job, then the signal has
+ * no effect.
  *
- * TODO: Delete this comment and replace it with your own.
+ * @param sig The signal number (unused).
  */
 void sigtstp_handler(int sig) {
     int savedErrno = errno;
