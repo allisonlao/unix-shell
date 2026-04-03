@@ -217,24 +217,24 @@ void eval(const char *cmdline) {
             sigprocmask(SIG_SETMASK, &prev, NULL);
 
             if (token.infile != NULL){
-                fileDescriptor = open(token.argv[1], O_RDONLY, 0);
+                fileDescriptor = open(token.infile , O_RDONLY, DEF_MODE);
                 if (fileDescriptor < 0 ){
-                    printf("File not found");
+                    perror(token.infile);  
                     sigprocmask(SIG_SETMASK, &prev, NULL);
-                    return;
+                    exit(1);
                 }
                 dup2(fileDescriptor, STDIN_FILENO);
                 close(fileDescriptor);  
             }
-            
-            else if (token.outfile != NULL){
-                fileDescriptor = open(token.argv[1], O_RDONLY, 0);
+
+            if (token.outfile != NULL){
+                fileDescriptor = open(token.outfile , O_CREAT|O_TRUNC|O_WRONLY, DEF_MODE);
                 if (fileDescriptor < 0 ){
-                    printf("File not found");
+                    perror(token.outfile);  
                     sigprocmask(SIG_SETMASK, &prev, NULL);
-                    return;
+                    exit(1);
                 }
-                dup2(fileDescriptor, STDIN_FILENO);
+                dup2(fileDescriptor, STDOUT_FILENO);
                 close(fileDescriptor); 
             }
 
@@ -300,7 +300,7 @@ void eval(const char *cmdline) {
             pid = job_get_pid(jid);
         } 
         
-        else if (isdigit(token.argv[1][1])) {
+        else if (isdigit(token.argv[1][0])) {
             pid = atoi(token.argv[1]);
             jid = job_from_pid(pid);
             if (!job_exists(jid)) {
