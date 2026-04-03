@@ -8,7 +8,7 @@
  *  Follow the 15-213/18-213/15-513 style guide at
  *  http://www.cs.cmu.edu/~213/codeStyle.html.>
  *
- * @author 
+ * @author Allison Lao alao2@andrew.cmu.edu
  */
 
 #include "csapp.h"
@@ -187,6 +187,7 @@ void eval(const char *cmdline) {
 
     //quit
     if (token.builtin == BUILTIN_QUIT) exit(0);
+
     if (token.builtin == BUILTIN_JOBS){
         //race conditions, block signals before forking
         sigemptyset(&mask);
@@ -206,10 +207,10 @@ void eval(const char *cmdline) {
         }
         list_jobs(out);
 
-
         //unblock the signals
         sigprocmask(SIG_SETMASK, &prev, NULL);
     }
+
     if (token.builtin == BUILTIN_NONE) {
         //race conditions, block signals before forking
         sigemptyset(&mask);
@@ -246,8 +247,8 @@ void eval(const char *cmdline) {
                 close(fileDescriptor); 
             }
 
-
             setpgid(0,0);
+
             if (execve(token.argv[0],token.argv, environ) < 0){
                 perror(token.argv[0]);
                 exit(1);
@@ -345,8 +346,6 @@ void eval(const char *cmdline) {
     }
 
     return;
-
-    // TODO: Implement commands here.
 }
 
 /*****************
@@ -375,7 +374,6 @@ void sigchld_handler(int sig) {
         jid = job_from_pid(pid);
         if (WIFEXITED(status)){
             delete_job(jid);
-            //printf("child %d terminated normally with exit status=%d\n", pid, WIFEXITED(status));
         }
         else{
             if (WIFSIGNALED(status)){
@@ -388,7 +386,6 @@ void sigchld_handler(int sig) {
                 job_set_state(jid, ST);
 
             }
-            //printf("child %d terminated abnormally", pid);
         }
     }
 
